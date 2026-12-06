@@ -51,10 +51,10 @@ class _TicketScreenState extends State<TicketScreen> {
     final messenger = ScaffoldMessenger.of(context);
     try {
       await context.read<TicketService>().transfer(
-        ticketId: t.id,
-        from: context.read<AppUser>(),
-        toEmail: email,
-      );
+            ticketId: t.id,
+            from: context.read<AppUser>(),
+            toEmail: email,
+          );
       messenger.showSnackBar(
         const SnackBar(content: Text('Ticket transferred. Your old QR code is now void.')),
       );
@@ -314,7 +314,7 @@ class _TransferDialogState extends State<_TransferDialog> {
           const SizedBox(height: 14),
           const Text(
             'Your current QR code will stop working the moment you confirm. '
-                'They get a brand-new one. This cannot be undone.',
+            'They get a brand-new one. This cannot be undone.',
             style: TextStyle(color: AppColors.muted, fontSize: 13),
           ),
         ],
