@@ -1,0 +1,133 @@
+rules_version = '2';
+
+// Paste into Firebase console > Firestore > Rules, then Publish.
+//
+// NOTE FOR THE REPORT: payment is simulated in the app. A production version
+// would create tickets from a Cloud Function after the payment provider
+// confirms. These rules still stop the common cheats: taking a seat someone
+// else holds, scanning without being staff, or editing a ticket you do not own.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+    function roleOf(uid) {
+      return get(/databases/$(database)/documents/users/$(uid)).data.role;
+    }
+    function isOrganiser() {
+      return signedIn() && roleOf(request.auth.uid) == 'organiser';
+    }
+    function isStaff() {
+      return signedIn() &&
+        (roleOf(request.auth.uid) == 'staff' || roleOf(request.auth.uid) == 'organiser');
+    }
+
+    // ---------- users and the email directory ----------
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isStaff());
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.role in ['buyer', 'organiser'];
+      allow update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.role == resource.data.role;
+    }
+
+    // Lets a buyer find a transfer recipient by email without reading users.
+    match /directory/{email} {
+      allow read: if signedIn();
+      allow create: if signedIn() && request.resource.data.uid == request.auth.uid;
+    }
+
+    // ---------- events and seats ----------
+    match /events/{eventId} {
+      allow read: if signedIn();
+      allow create: if isOrganiser() && request.resource.data.organiserId == request.auth.uid;
+      allow update, delete: if isOrganiser() && resource.data.organiserId == request.auth.uid;
+
+      match /seats/{seatId} {
+        allow read: if signedIn();
+        allow create: if isOrganiser();
+        allow update: if signedIn() && (isOrganiser() || seatChangeAllowed());
+      }
+    }
+
+    // The seat race. A change is only allowed in three situations:
+    //  1. take a free seat, or one whose hold has expired
+    //  2. release a hold you own
+    //  3. buy a seat you hold, before the hold expires
+    function seatChangeAllowed() {
+      let before = resource.data;
+      let after = request.resource.data;
+      return after.diff(before).affectedKeys()
+          .hasOnly(['status', 'holdBy', 'holdExpiresAt', 'ticketId'])
+        && (
+          (
+            (before.status == 'available'
+              || (before.status == 'held' && before.holdExpiresAt < request.time))
+            && after.status == 'held'
+            && after.holdBy == request.auth.uid
+            && after.holdExpiresAt <= request.time + duration.value(5, 'm')
+          )
+          || (
+            before.status == 'held' && before.holdBy == request.auth.uid
+            && after.status == 'available'
+          )
+          || (
+            before.status == 'held' && before.holdBy == request.auth.uid
+            && before.holdExpiresAt >= request.time
+            && after.status == 'sold'
+          )
+        );
+    }
+
+    // ---------- tickets ----------
+    match /tickets/{ticketId} {
+      allow read: if signedIn() && (resource.data.ownerId == request.auth.uid || isStaff());
+
+      // Create only for a seat you currently hold.
+      allow create: if signedIn()
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.status == 'valid'
+        && request.resource.data.version == 1
+        && get(/databases/$(database)/documents/events/$(request.resource.data.eventId)/seats/$(request.resource.data.seatId)).data.holdBy == request.auth.uid;
+
+      allow update: if signedIn() && (ownerTransfer() || doorScan());
+
+      // The owner hands the ticket on: new owner, version + 1, new secret.
+      // The old owner can no longer read it, and the old QR no longer matches.
+      match /history/{entryId} {
+        allow read: if signedIn() && (get(/databases/$(database)/documents/tickets/$(ticketId)).data.ownerId == request.auth.uid || isStaff());
+        allow create: if signedIn();
+      }
+    }
+
+    function ownerTransfer() {
+      let before = resource.data;
+      let after = request.resource.data;
+      return before.ownerId == request.auth.uid
+        && before.status == 'valid'
+        && before.transferCount < 2
+        && after.status == 'valid'
+        && after.version == before.version + 1
+        && after.transferCount == before.transferCount + 1
+        && after.diff(before).affectedKeys()
+            .hasOnly(['ownerId', 'ownerName', 'version', 'secret', 'transferCount']);
+    }
+
+    // Door staff may only flip a valid ticket to used. Never back again.
+    function doorScan() {
+      return isStaff()
+        && resource.data.status == 'valid'
+        && request.resource.data.status == 'used'
+        && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['status', 'usedAt', 'usedGate']);
+    }
+
+    // ---------- scan log ----------
+    match /scans/{scanId} {
+      allow read: if isStaff();
+      allow create: if isStaff() && request.resource.data.staffId == request.auth.uid;
+    }
+  }
+}
