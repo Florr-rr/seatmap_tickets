@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "160723859322",
+    "project_id": "seatmap-tickets-ik",
+    "storage_bucket": "seatmap-tickets-ik.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:160723859322:android:c1e6da1af1cb6fe5e988c3",
+        "android_client_info": {
+          "package_name": "com.example.seatmap_tickets"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDFp-cz1roCL0CbsqDU8Rmjfxv8s5oQj4w"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,0 +1,27 @@
+name: seatmap_tickets
+description: Seat-map ticketing with live seat locking and single-use QR tickets.
+publish_to: none
+version: 0.1.0+1
+
+environment:
+  sdk: ">=3.3.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  firebase_core: ^3.6.0
+  firebase_auth: ^5.3.1
+  cloud_firestore: ^5.4.4
+  provider: ^6.1.2
+  qr_flutter: ^4.1.0
+  mobile_scanner: ^5.2.3
+  crypto: ^3.0.5
+  intl: ^0.19.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
