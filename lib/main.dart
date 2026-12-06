@@ -41,7 +41,7 @@ class SeatMapApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'SeatMap',
+      title: 'Seatly',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(),
       home: const AuthGate(),
@@ -53,66 +53,8 @@ class SeatMapApp extends StatelessWidget {
 
 /// Shows login, or the buyer or organiser app, depending on who is signed in.
 class AuthGate extends StatelessWidget {
-  const AuthGate({super.key});
+const AuthGate({super.key});
 
-  @override
-  Widget build(BuildContext context) {
-    final auth = context.read<AuthService>();
-    return StreamBuilder<User?>(
-      stream: auth.authChanges,
-      builder: (context, authSnap) {
-        if (authSnap.connectionState == ConnectionState.waiting) {
-          return const _Splash();
-        }
-        final user = authSnap.data;
-        if (user == null) return const LoginScreen();
-
-        return StreamBuilder<AppUser?>(
-          stream: auth.watchUser(user.uid),
-          builder: (context, userSnap) {
-            final appUser = userSnap.data;
-            // Right after sign-up the profile document is a moment behind.
-            if (appUser == null) return const _Splash();
-            return appUser.canScan ? const OrganiserShell() : const BuyerShell();
-          },
-        );
-      },
-    );
-  }
-}
-
-class _Splash extends StatelessWidget {
-  const _Splash();
-
-  @override
-  Widget build(BuildContext context) =>
-      const Scaffold(body: Center(child: CircularProgressIndicator()));
-}
-
-/// Provides the signed-in AppUser ABOVE the Navigator, so every pushed screen
-/// (seat map, checkout, ticket, scanner) can read it, not just the home screen.
-class _UserScope extends StatelessWidget {
-  const _UserScope({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final auth = context.read<AuthService>();
-    return StreamBuilder<User?>(
-      stream: auth.authChanges,
-      builder: (context, authSnap) {
-        final user = authSnap.data;
-        if (user == null) return child;
-        return StreamBuilder<AppUser?>(
-          stream: auth.watchUser(user.uid),
-          builder: (context, userSnap) {
-            final appUser = userSnap.data;
-            if (appUser == null) return child;
-            return Provider<AppUser>.value(value: appUser, child: child);
-          },
-        );
-      },
-    );
-  }
-}
+@override
+Widget build(BuildContext context) {
+final auth =
